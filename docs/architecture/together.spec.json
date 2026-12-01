@@ -1,0 +1,182 @@
+{
+  "title": "together: Ankusa at the edge, Restate as the handler",
+  "legend": true,
+  "lanes": [
+    "Provider",
+    "Ankusa 0.7.0 (image + one YAML)",
+    "Restate server 1.8.1",
+    "restate-app: the seam + handler",
+    "Effects"
+  ],
+  "nodes": [
+    {
+      "id": "provider",
+      "kind": "actor",
+      "label": "Provider (fake)",
+      "lane": "Provider"
+    },
+    {
+      "id": "edge",
+      "kind": "service",
+      "label": "Ankusa edge",
+      "sub": "verify before storing",
+      "lane": "Ankusa 0.7.0 (image + one YAML)"
+    },
+    {
+      "id": "store",
+      "kind": "p2p-channel",
+      "label": "Ankusa store",
+      "tags": [
+        "fsync before 201",
+        "dedupe 72 h"
+      ],
+      "lane": "Ankusa 0.7.0 (image + one YAML)"
+    },
+    {
+      "id": "dlq",
+      "kind": "dead-letter-channel",
+      "label": "Ankusa DLQ",
+      "sub": "Restate down: replay job",
+      "shadow": "store"
+    },
+    {
+      "id": "dispatch",
+      "kind": "service",
+      "label": "Ankusa dispatch",
+      "sub": "6 attempts, 1-4 s (demo)",
+      "badges": [
+        "retry"
+      ],
+      "lane": "Ankusa 0.7.0 (image + one YAML)"
+    },
+    {
+      "id": "rin",
+      "kind": "p2p-channel",
+      "label": "Restate ingress",
+      "tags": [
+        "send answers 202",
+        "not published to the host"
+      ],
+      "lane": "Restate server 1.8.1"
+    },
+    {
+      "id": "rin-paused",
+      "kind": "dead-letter-channel",
+      "label": "Paused invocation",
+      "sub": "handler down: resume by hand",
+      "shadow": "rin"
+    },
+    {
+      "id": "inbox",
+      "kind": "service",
+      "label": "AnkusaInbox.receive",
+      "sub": "checks the sink signature (44 lines)",
+      "badges": [
+        "activator"
+      ],
+      "lane": "restate-app: the seam + handler"
+    },
+    {
+      "id": "oq",
+      "kind": "p2p-channel",
+      "label": "Order invocation",
+      "tags": [
+        "key=order_id",
+        "serial per key",
+        "idempotent send, 3 d"
+      ],
+      "lane": "Restate server 1.8.1"
+    },
+    {
+      "id": "oq-paused",
+      "kind": "dead-letter-channel",
+      "label": "Paused invocation",
+      "sub": "after 6 attempts: resume by hand",
+      "shadow": "oq"
+    },
+    {
+      "id": "order",
+      "kind": "service",
+      "label": "Order.onPaid",
+      "sub": "ctx.run reserve, ctx.run charge",
+      "badges": [
+        "retry"
+      ],
+      "lane": "restate-app: the seam + handler"
+    },
+    {
+      "id": "ledger",
+      "kind": "datastore",
+      "label": "Ledger",
+      "sub": "counts attempts per key",
+      "lane": "Effects"
+    },
+    {
+      "id": "order-note",
+      "kind": "note",
+      "label": "A step in flight when Restate dies can run again; not drilled in this stack.",
+      "attach": "order"
+    }
+  ],
+  "edges": [
+    {
+      "from": "provider",
+      "to": "edge",
+      "kind": "rpc",
+      "message": "POST /webhooks/orders",
+      "label": "201 after fsync",
+      "seq": 1
+    },
+    {
+      "from": "edge",
+      "to": "store",
+      "type": "document",
+      "message": "Hook",
+      "seq": 2
+    },
+    {
+      "from": "store",
+      "to": "dispatch",
+      "type": "document",
+      "message": "Hook",
+      "seq": 3
+    },
+    {
+      "from": "dispatch",
+      "to": "rin",
+      "kind": "rpc",
+      "message": "POST /restate/send",
+      "label": "signed, 202 Accepted",
+      "seq": 4
+    },
+    {
+      "from": "rin",
+      "to": "inbox",
+      "type": "command",
+      "message": "receive",
+      "seq": 5
+    },
+    {
+      "from": "inbox",
+      "to": "oq",
+      "type": "command",
+      "message": "onPaid",
+      "label": "Ankusa's idempotency key",
+      "seq": 6
+    },
+    {
+      "from": "oq",
+      "to": "order",
+      "type": "command",
+      "message": "onPaid",
+      "seq": 7
+    },
+    {
+      "from": "order",
+      "to": "ledger",
+      "kind": "data",
+      "label": "reserve, charge",
+      "seq": 8
+    }
+  ]
+}

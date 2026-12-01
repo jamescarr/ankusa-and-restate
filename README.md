@@ -45,6 +45,7 @@ that resyncs it.
 
 ## Read it
 
+- [`docs/setups.md`](docs/setups.md): each of the four setups with an Excalidraw diagram, what it is and what the drills showed. The diagrams and their specs are in [`docs/architecture/`](docs/architecture).
 - [`docs/comparison.md`](docs/comparison.md): the comparison, with every claim sourced.
 - [`docs/results.md`](docs/results.md): the drill results, generated from `results/`.
 - [`docs/claims.md`](docs/claims.md): the register behind each sentence of the comparison.
