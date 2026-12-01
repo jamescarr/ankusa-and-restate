@@ -1,0 +1,16 @@
+{
+  "stack": "ankusa-only",
+  "drill": "02-provider-retry",
+  "ranAt": "2026-12-01T11:06:57.546Z",
+  "images": {
+    "jamescarr/ankusa:0.7.0": "jamescarr/ankusa@sha256:f20f4fb78e461ed295213916bc32ffea7c6706475428581f685aa266b3da316d",
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:4f6e2e800e330cd8f7cb2604fe6a3d8a12b4212f50b42bc00aa37a0641fec210"
+  },
+  "observations": {
+    "sequential_distinct_response_ids": 1,
+    "sequential_any_duplicate_flag": true,
+    "concurrent_distinct_response_ids": 1,
+    "concurrent_any_duplicate_flag": true,
+    "effect_attempts_after_8_sends": "1,1,1,1"
+  }
+}

@@ -1,0 +1,32 @@
+node:
+  data_dir: /var/lib/ankusa
+admin:
+  enabled: true
+  port: 4002
+  ip: 0.0.0.0
+  auth: { mode: none, allow_insecure: true } # demo: the port is published on 127.0.0.1 only
+dispatch:
+  breaker_failures: 0 # every failure follows the retry policy, so the dead-letter drill takes seconds
+  retry: { base_ms: 1000, max_ms: 4000, max_attempts: 6 }
+egress:
+  allow_insecure_http: true
+  allow_hosts: [restate]
+sources:
+  orders:
+    verify: { type: standard_webhooks, secret: "${PROVIDER_WHSEC}", tolerance_seconds: 300 }
+    on_verify_failure: reject
+    dedupe: standard_webhooks
+    sinks:
+      - type: http
+        url: http://restate:8080/restate/send/AnkusaInbox/receive
+        secret: "${SINK_WHSEC}"
+        timeout_ms: 5000
+  github:
+    verify: { type: github, secret: "${GITHUB_SECRET}" }
+    on_verify_failure: reject
+    dedupe: github
+    sinks:
+      - type: http
+        url: http://restate:8080/restate/send/AnkusaInbox/receive
+        secret: "${SINK_WHSEC}"
+        timeout_ms: 5000

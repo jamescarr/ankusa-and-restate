@@ -1,0 +1,22 @@
+[tools]
+node = "24"
+
+[tasks.check]
+description = "Typecheck and run the unit tests"
+run = 'npx tsc --noEmit && node --test "test/*.test.ts"'
+
+[tasks.up]
+description = "Start one stack: mise run up <stack>"
+run = "node harness/cli.ts up"
+
+[tasks.down]
+description = "Stop one stack: mise run down <stack>"
+run = "node harness/cli.ts down"
+
+[tasks.drill]
+description = "Run the drills: mise run drill [<stack>|all]"
+run = "node harness/cli.ts drill"
+
+[tasks.report]
+description = "Regenerate docs/results.md from results/"
+run = "node harness/report.ts"

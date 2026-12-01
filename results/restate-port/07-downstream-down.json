@@ -1,0 +1,18 @@
+{
+  "stack": "restate-port",
+  "drill": "07-downstream-down",
+  "ranAt": "2026-12-01T11:16:17.385Z",
+  "images": {
+    "curlimages/curl:8.23.0": "curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93",
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:d93b02ec8f3f9d556d79d97ad9992a174ad4f848ec9214c62efea5511704e3c0",
+    "docker.restate.dev/restatedev/restate:1.8.1": "docker.restate.dev/restatedev/restate@sha256:284eb2da0a0c83ef5ff769f443e212553134820a3bab33b5175baabe3e0c6c0b"
+  },
+  "observations": {
+    "ack_status": 200,
+    "paused_service": "Delivery",
+    "paused_last_failure": "(none recorded)",
+    "eager_resume_repaused": true,
+    "resumed_after_listening": 1,
+    "charged_after_resume": true
+  }
+}

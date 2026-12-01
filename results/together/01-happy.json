@@ -1,0 +1,19 @@
+{
+  "stack": "together",
+  "drill": "01-happy",
+  "ranAt": "2026-12-01T11:10:25.738Z",
+  "images": {
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:3bd52d07712ec78029ab8868f3045ef81da070810f849a612cf9ffea0c3ddb82",
+    "curlimages/curl:8.23.0": "curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93",
+    "jamescarr/ankusa:0.7.0": "jamescarr/ankusa@sha256:f20f4fb78e461ed295213916bc32ffea7c6706475428581f685aa266b3da316d",
+    "docker.restate.dev/restatedev/restate:1.8.1": "docker.restate.dev/restatedev/restate@sha256:284eb2da0a0c83ef5ff769f443e212553134820a3bab33b5175baabe3e0c6c0b"
+  },
+  "observations": {
+    "orders_status": 201,
+    "orders_response_keys": "id,status",
+    "orders_ms_to_charge": 278,
+    "github_status": 201,
+    "github_response_keys": "id,status",
+    "github_ms_to_charge": 267
+  }
+}

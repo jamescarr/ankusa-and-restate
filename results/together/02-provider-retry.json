@@ -1,0 +1,18 @@
+{
+  "stack": "together",
+  "drill": "02-provider-retry",
+  "ranAt": "2026-12-01T11:10:29.140Z",
+  "images": {
+    "curlimages/curl:8.23.0": "curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93",
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:3bd52d07712ec78029ab8868f3045ef81da070810f849a612cf9ffea0c3ddb82",
+    "jamescarr/ankusa:0.7.0": "jamescarr/ankusa@sha256:f20f4fb78e461ed295213916bc32ffea7c6706475428581f685aa266b3da316d",
+    "docker.restate.dev/restatedev/restate:1.8.1": "docker.restate.dev/restatedev/restate@sha256:284eb2da0a0c83ef5ff769f443e212553134820a3bab33b5175baabe3e0c6c0b"
+  },
+  "observations": {
+    "sequential_distinct_response_ids": 1,
+    "sequential_any_duplicate_flag": true,
+    "concurrent_distinct_response_ids": 1,
+    "concurrent_any_duplicate_flag": true,
+    "effect_attempts_after_8_sends": "1,1,1,1"
+  }
+}

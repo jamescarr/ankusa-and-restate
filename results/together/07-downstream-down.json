@@ -1,0 +1,27 @@
+{
+  "stack": "together",
+  "drill": "07-downstream-down",
+  "ranAt": "2026-12-01T11:17:58.128Z",
+  "images": {
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:8243ab8ee35bcc88db5e6d7a88ab15daa4198fc94824386bc9346949e17075e2",
+    "jamescarr/ankusa:0.7.0": "jamescarr/ankusa@sha256:f20f4fb78e461ed295213916bc32ffea7c6706475428581f685aa266b3da316d",
+    "docker.restate.dev/restatedev/restate:1.8.1": "docker.restate.dev/restatedev/restate@sha256:284eb2da0a0c83ef5ff769f443e212553134820a3bab33b5175baabe3e0c6c0b",
+    "curlimages/curl:8.23.0": "curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
+  },
+  "observations": {
+    "handler_down_ack_status": 201,
+    "handler_down_dlq_delta": 0,
+    "handler_down_paused_within_60s": true,
+    "handler_down_paused_service": "AnkusaInbox",
+    "handler_down_paused_last_failure": "(none recorded)",
+    "handler_down_eager_resume_repaused": true,
+    "handler_down_resumed_after_listening": 1,
+    "handler_down_charged": true,
+    "restate_down_ack_status": 201,
+    "restate_down_dlq_delta": 1,
+    "restate_down_dlq_error_class": "transient",
+    "restate_down_dlq_reason": "{:sink, Ankusa.Sink.Http, {:egress_denied, {:resolve, \"restate\", :nxdomain}}}",
+    "restate_down_replay_state": "done",
+    "restate_down_reserve_attempts": 1
+  }
+}

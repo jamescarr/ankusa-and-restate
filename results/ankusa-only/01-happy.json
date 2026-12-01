@@ -1,0 +1,17 @@
+{
+  "stack": "ankusa-only",
+  "drill": "01-happy",
+  "ranAt": "2026-12-01T11:06:54.403Z",
+  "images": {
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:4f6e2e800e330cd8f7cb2604fe6a3d8a12b4212f50b42bc00aa37a0641fec210",
+    "jamescarr/ankusa:0.7.0": "jamescarr/ankusa@sha256:f20f4fb78e461ed295213916bc32ffea7c6706475428581f685aa266b3da316d"
+  },
+  "observations": {
+    "orders_status": 201,
+    "orders_response_keys": "id,status",
+    "orders_ms_to_charge": 287,
+    "github_status": 201,
+    "github_response_keys": "id,status",
+    "github_ms_to_charge": 270
+  }
+}

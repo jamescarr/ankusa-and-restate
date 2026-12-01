@@ -1,0 +1,18 @@
+{
+  "stack": "ankusa-only",
+  "drill": "03-forged",
+  "ranAt": "2026-12-01T11:07:24.606Z",
+  "images": {
+    "jamescarr/ankusa:0.7.0": "jamescarr/ankusa@sha256:f20f4fb78e461ed295213916bc32ffea7c6706475428581f685aa266b3da316d",
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:4f6e2e800e330cd8f7cb2604fe6a3d8a12b4212f50b42bc00aa37a0641fec210"
+  },
+  "observations": {
+    "statuses": "401x20",
+    "dlq_delta": 0,
+    "quarantine_before": 0,
+    "quarantine_after": 0,
+    "ingest_rejected_delta": 20,
+    "store_hooks_before": 4,
+    "store_hooks_after": 4
+  }
+}
