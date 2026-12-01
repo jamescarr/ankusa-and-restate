@@ -1,0 +1,12 @@
+{
+  "stack": "ankusa-only",
+  "drill": "04-surface",
+  "ranAt": "2026-12-01T11:07:25.018Z",
+  "images": {
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:4f6e2e800e330cd8f7cb2604fe6a3d8a12b4212f50b42bc00aa37a0641fec210",
+    "jamescarr/ankusa:0.7.0": "jamescarr/ankusa@sha256:f20f4fb78e461ed295213916bc32ffea7c6706475428581f685aa266b3da316d"
+  },
+  "observations": {
+    "admin_path_on_ingest_port": 404
+  }
+}
