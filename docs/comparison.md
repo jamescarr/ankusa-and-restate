@@ -15,7 +15,7 @@ Ankusa and Restate overlap on who faces the provider and not on who runs the han
 | **Ankusa at the edge** | `ankusa-only` | `together` |
 | **Restate at the edge** | `restate-port`: "Ankusa written in Restate" | `restate-only`: "I just use Restate" |
 
-All four run the same order event, the same fake provider and the same ledger, which counts how often each side effect was applied [C89]. The worker behind `ankusa-only` and `restate-port` is the same code, because the port's `Delivery` emits Ankusa's delivery contract [C90].
+All four run the same order event, the same fake provider and the same ledger, which counts how often each side effect was executed [C89]. The worker behind `ankusa-only` and `restate-port` is the same code, because the port's `Delivery` emits Ankusa's delivery contract [C90].
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ flowchart LR
 
 - The call is recorded before the handler runs. Restate documents that "HTTP headers that reach the ingress port are persisted in Restate's invocation journal" [C39], and with the handler down a `send` was still answered `202` and the hook was charged after the handler came back [C70].
 - Retries, and a stop at the end of them. Restate "retries failed invocations according to a retry policy" and on exhaustion can pause the invocation until it is resumed by hand [C47]; the paused `Delivery` invocation, once resumed, delivered the hook [C69].
-- Idempotent sends. Restate keeps an idempotent request's response for 24 hours by default and "doesn't re-execute the request" for a repeat key [C41]; the port forwards under a key derived from the provider's delivery id [C83], and three sends of one event in sequence and five of another at once applied each effect once [C62].
+- Idempotent sends. Restate keeps an idempotent request's response for 24 hours by default and "doesn't re-execute the request" for a repeat key [C41]; the port forwards under a key derived from the provider's delivery id [C83], and three sends of one event in sequence and five of another at once executed each effect once [C62].
 - Pause and resume, and SQL over invocations [C49] [C51]. The port lists paused deliveries with one SQL query and resumes each with a `PATCH` [C82].
 
 **What had to be written.**
@@ -58,13 +58,13 @@ flowchart LR
 The tables are in [`results.md`](results.md); each drill ran on all four stacks.
 
 - **01 happy path.** A signed hook from each of two sources was accepted and charged once on every stack, `201` from Ankusa and `200` from a Restate `call` [C61]. The difference is Ankusa's contract: `201` is its only committed response [C2].
-- **02 provider retries.** Three sends of one event in sequence, and five of another at once, applied each effect once on every stack [C62]. Ankusa flagged the repeat as a duplicate; the Restate edges returned the same id without a flag [C62] [C7].
+- **02 provider retries.** Three sends of one event in sequence, and five of another at once, executed each effect once on every stack [C62]. Ankusa flagged the repeat as a duplicate; the Restate edges returned the same id without a flag [C62] [C7].
 - **03 forged hooks.** Twenty hooks signed with the wrong secret: Ankusa answered `401` and kept nothing [C63] [C5]; Restate answered `401` to a `call`, `202` to a `send`, and kept a failed invocation for each [C64]. No forged order reached the worker or the ledger on any stack [C63] [C64].
 - **04 attack surface.** A request for Ankusa's admin API on the ingest port got `404` [C65]. On the Restate edges a private handler answered `400` [C65], and in `together` the Restate ingress was not reachable from the host [C65]; Restate's ingress has no authentication of its own and expects a reverse proxy [C43], and a service can be made private to it [C44].
 - **05 oversize.** A 2 MiB hook went through everywhere; a 9 MiB hook was refused `413` by Ankusa and accepted and charged by Restate [C66]. Ankusa's default cap is 8,000,000 bytes [C20]; the run does not establish where Restate's limit is.
-- **06 crash between steps.** The worker dies after `reserve` and before `charge`. Behind a plain worker `reserve` was applied twice; behind Restate, once [C67]. This is the stored execution log doing its job [C53], for a crash between two steps that had completed [C67].
+- **06 crash between steps.** The worker dies after `reserve` and before `charge`. Behind a plain worker `reserve` was executed twice; behind Restate, once [C67]. This is the stored execution log doing its job [C53], for a crash between two steps that had completed [C67].
 - **07 downstream down.** With the worker down, Ankusa answered `201`, dead-lettered the hook and a replay delivered it [C68]; the port's `Delivery` paused and resumed [C69]. With the Restate handler down, `send` was answered `202` and `call` timed out at the provider's 5 s, and both paused and charged once resumed [C70]. Two details of the pause: the paused row had no failure message [C71], and resuming the moment the container started paused it again, while resuming once the service was listening worked [C72].
-- **08 edge killed under load.** 200 hooks, 8 at a time, with the edge killed with `SIGKILL` after 50 acks (Ankusa in `ankusa-only` and `together`, the Restate server in the other two): every order was charged on every stack, so no acked hook was lost [C75]. The providers resent 72 to 96 hooks [C77]. In the recorded run some orders had an effect applied twice on `ankusa-only` (19), `restate-port` (2) and `restate-only` (2), and none on `together`; the drill does not isolate why, and the counts are from one run, not a rate [C76].
+- **08 edge killed under load.** 200 hooks, 8 at a time, with the edge killed with `SIGKILL` after 50 acks (Ankusa in `ankusa-only` and `together`, the Restate server in the other two): every order was charged on every stack, so no acked hook was lost [C75]. The providers resent 72 to 96 hooks [C77]. In the recorded run some orders had an effect executed twice on `ankusa-only` (19), `restate-port` (2) and `restate-only` (2), and none on `together`; the drill does not isolate why, and the counts are from one run, not a rate [C76].
 
 ## 5. Capabilities
 
@@ -112,7 +112,7 @@ Facts that are not capabilities:
 **Where Ankusa is weaker**
 
 - It does not run the handler [C18], so a crash between two steps repeated the first on a plain worker [C67].
-- Delivery is at-least-once and the worker has to dedupe [C26]; after the edge kill the plain worker behind Ankusa had 19 orders with an effect applied twice [C76].
+- Delivery is at-least-once and the worker has to dedupe [C26]; after the edge kill the plain worker behind Ankusa had 19 orders with an effect executed twice [C76].
 - It is 0.x [C25]; Restate is at 1.8 [C57].
 - Its default body cap refused a 9 MiB hook [C20] [C66].
 
@@ -132,7 +132,7 @@ Facts that are not capabilities:
 - No rate limits at the ingress [C46]; the webhook-specific features are Restate Cloud only, in preview [C35].
 - Everything the port needs is yours to write: 182 lines for signatures, dedupe and the delivery contract, and none of quarantine, admission or claim check [C78] [C80].
 - A paused invocation's row carried no failure message, and resuming before the endpoint was up paused it again [C71] [C72].
-- After the Restate server was killed under load, 2 orders in `restate-only` had an effect applied twice in the recorded run [C76].
+- After the Restate server was killed under load, 2 orders in `restate-only` had an effect executed twice in the recorded run [C76]. That fits a step that was in flight when the server died running again; the drill does not isolate it, and it means a step's side effect still wants its own idempotency key downstream (inference, not tested).
 - The server is BSL 1.1 [C55].
 
 ## 7. The post's four lessons
@@ -150,24 +150,26 @@ Facts that are not capabilities:
 
 **Why `send`.** A `send` is answered `Accepted` [C34]. In `restate-only` a provider's 5 s timeout on a `call` did not stop the invocation, which paused and charged once resumed [C70], and Ankusa's sink timeout in this stack is also 5 s [C85]; a `send` gives Ankusa an answer that means "recorded" and leaves the retries to Restate.
 
-**The idempotency key's path.** Ankusa puts `x-ankusa-idempotency-key` on every delivery and keeps it on a replay [C11] [C32] [C16]. `inbox.ts` reads it and sends to the `Order` object under it [C84], and Restate treats a repeat of that key within its retention as the same request [C41]. Restate's own key on the inbox hop does not deduplicate anything [C42], so the key that counts is the `Order` send's. Three sends of one event in sequence and five of another at once applied each effect once [C62], and a replay after Restate was down applied `reserve` once [C74].
+**The idempotency key's path.** Ankusa puts `x-ankusa-idempotency-key` on every delivery and keeps it on a replay [C11] [C32] [C16]. `inbox.ts` reads it and sends to the `Order` object under it [C84], and Restate treats a repeat of that key within its retention as the same request [C41]. The `send` into `AnkusaInbox` is different: Restate's ingress gives a call that carries no `Idempotency-Key` a random one, which "does **not** introduce cross-request deduplication" [C42], and the headers Ankusa documents for its sink do not include an `Idempotency-Key` [C11]. A redelivery from Ankusa therefore runs the inbox again, and the dedupe happens at the `Order` send. Three sends of one event in sequence and five of another at once executed each effect once [C62], and a replay after Restate was down executed `reserve` once [C74].
 
 **Who retries, and where a dead letter lands.**
 
 | Outage | Ankusa | Restate |
 | --- | --- | --- |
 | Handler down | answered `201`, dead-lettered nothing [C73] | retried under its policy [C47], then the `AnkusaInbox` invocation paused; resumed once the service was listening, it charged [C73] [C72] |
-| Restate down | retried, then dead-lettered the hook; a replay charged it with `reserve` applied once [C74] | nothing to retry |
+| Restate down | retried, then dead-lettered the hook; a replay charged it with `reserve` executed once [C74] | nothing to retry |
 
 The sink's retry policy is 6 attempts from 1 s to 4 s [C85]; that is the demo setting, and Ankusa's default is 24 hours [C13].
 
-**The one setting to align.** Restate's `idempotencyRetention` must be at least as long as the window in which Ankusa may deliver the same hook again: its dedupe window is 72 h by default and a replay keeps the hook's keys [C7] [C16]. Restate's default retention is 24 h [C41] and the option is per service [C59]; the stacks set 3 days [C86]. The seam widens a second window to the same number: the SDK's timestamp tolerance defaults to 300 s [C93], but the delivery was signed when Ankusa sent it and Restate may run the handler much later, so `inbox.ts` sets it to the retention [C84]. In the Restate edge, the provider's timestamp is judged at the handler's first execution, not on arrival [C88].
+One gap between the two columns: a terminal failure in the inbox after Restate has answered `202` (a `401` or a `422`) would show only among Restate's failed invocations, not in Ankusa's dead-letter queue. The Restate `send` answered `202` while 20 forged invocations failed [C64], and Ankusa dead-letters on the sink's answer [C12]. This is an inference from those two rows; it was not drilled in `together`.
+
+**The one setting to align.** Restate's `idempotencyRetention` has to cover every way the same hook can reach `Order.onPaid` again. Automatic redelivery is bounded by Ankusa's retry horizon, 24 hours by default [C13]; the 72 h `dedupe:` window only governs provider repeats at ingest [C7]. A replay is run by an operator, can be of any age, and keeps the hook's `idempotency_key` [C16] [C91]; Ankusa signs each delivery when it sends it, so a replayed one is signed afresh and the inbox's signature window does not stop an old one [C94]. Restate's default retention is 24 h [C41] and the option is per service [C59]; the stacks set 3 days [C86]. Past the retention Restate no longer holds the key, so a replay older than it would arrive as a new request and run its effects again; that was not drilled, and replays older than the retention need a dedupe in the handler. The seam widens a second window to the same number: the SDK's timestamp tolerance defaults to 300 s [C93], but the delivery was signed when Ankusa sent it and Restate may run the handler much later, so `inbox.ts` sets it to the retention [C84]. In the Restate edge, the provider's timestamp is judged at the handler's first execution, not on arrival [C88].
 
 ## 9. Which one, when
 
 - **Ankusa alone**, when the handler is somebody else's job system and the problem is the edge: forged hooks, quotas, brokers, large bodies, replay [C63] [C8] [C21] [C19] [C15]. Plan for at-least-once: the worker has to dedupe [C26] [C76]. It is 0.x [C25].
 - **Restate alone**, when the edge is thin and the work behind it has steps, state or per-key order [C53] [C52] [C67]. You write the verification and the dedupe, you put a proxy in front of the ingress, and you accept that an unverified hook is recorded first [C37] [C43] [C64].
-- **Both**, when you want Ankusa's edge and Restate's handler: Ankusa verifies, dedupes and absorbs an outage of Restate [C74], Restate runs the steps and absorbs an outage of the handler [C73]. In the kill drill it was the one stack with no repeated effect [C76]. The price is a seam of 44 lines and one more service [C78] [C79].
+- **Both**, when you want Ankusa's edge and Restate's handler: Ankusa verifies, dedupes and absorbs an outage of Restate [C74], Restate runs the steps and absorbs an outage of the handler [C73]. In the recorded kill run it was the one stack with no effect executed twice; that is one run's count, not a property [C76]. The price is a seam of 44 lines and one more service [C78] [C79].
 
 ## 10. Not shown
 
