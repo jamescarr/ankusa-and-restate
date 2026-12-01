@@ -20,7 +20,7 @@
       "label": "Restate ingress",
       "tags": [
         "call journaled first",
-        "idempotency 3 d"
+        "no cross-request dedupe"
       ],
       "lane": "Restate server 1.8.1"
     },
@@ -45,7 +45,7 @@
       "tags": [
         "key=order_id",
         "serial per key",
-        "idempotent send"
+        "idempotent send, 3 d"
       ],
       "lane": "Restate server 1.8.1"
     },
@@ -62,7 +62,6 @@
       "label": "Order.onPaid",
       "sub": "ctx.run reserve, ctx.run charge",
       "badges": [
-        "idempotent",
         "retry"
       ],
       "lane": "restate-app (Node)"
@@ -79,6 +78,12 @@
       "kind": "note",
       "label": "Verifies after the call is recorded: a forged hook stays as a failed invocation.",
       "attach": "webhooks"
+    },
+    {
+      "id": "order-note",
+      "kind": "note",
+      "label": "A step in flight when Restate dies can run again (2 orders in one kill run); the ledger key absorbs it.",
+      "attach": "order"
     }
   ],
   "edges": [

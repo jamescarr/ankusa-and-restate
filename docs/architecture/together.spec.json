@@ -83,7 +83,7 @@
       "tags": [
         "key=order_id",
         "serial per key",
-        "idempotent send"
+        "idempotent send, 3 d"
       ],
       "lane": "Restate server 1.8.1"
     },
@@ -100,7 +100,6 @@
       "label": "Order.onPaid",
       "sub": "ctx.run reserve, ctx.run charge",
       "badges": [
-        "idempotent",
         "retry"
       ],
       "lane": "restate-app: the seam + handler"
@@ -111,6 +110,12 @@
       "label": "Ledger",
       "sub": "counts attempts per key",
       "lane": "Effects"
+    },
+    {
+      "id": "order-note",
+      "kind": "note",
+      "label": "A step in flight when Restate dies can run again; not drilled in this stack.",
+      "attach": "order"
     }
   ],
   "edges": [

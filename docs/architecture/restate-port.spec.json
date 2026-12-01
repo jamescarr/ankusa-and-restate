@@ -20,7 +20,7 @@
       "label": "Restate ingress",
       "tags": [
         "call journaled first",
-        "idempotency 3 d"
+        "no cross-request dedupe"
       ],
       "lane": "Restate server 1.8.1"
     },
@@ -36,7 +36,7 @@
       "kind": "p2p-channel",
       "label": "Delivery invocation",
       "tags": [
-        "idempotent send",
+        "idempotent send, 3 d",
         "6 attempts"
       ],
       "lane": "Restate server 1.8.1"
