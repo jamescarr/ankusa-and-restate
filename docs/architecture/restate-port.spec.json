@@ -1,0 +1,131 @@
+{
+  "title": "restate-port: Ankusa written in Restate, a plain worker behind it",
+  "legend": true,
+  "lanes": [
+    "Provider",
+    "Restate server 1.8.1",
+    "restate-app: the port (182 lines)",
+    "Worker + effects"
+  ],
+  "nodes": [
+    {
+      "id": "provider",
+      "kind": "actor",
+      "label": "Provider (fake)",
+      "lane": "Provider"
+    },
+    {
+      "id": "in",
+      "kind": "p2p-channel",
+      "label": "Restate ingress",
+      "tags": [
+        "call journaled first",
+        "idempotency 3 d"
+      ],
+      "lane": "Restate server 1.8.1"
+    },
+    {
+      "id": "webhooks",
+      "kind": "service",
+      "label": "Webhooks.orders",
+      "sub": "verify, derive dedupe key",
+      "lane": "restate-app: the port (182 lines)"
+    },
+    {
+      "id": "dq",
+      "kind": "p2p-channel",
+      "label": "Delivery invocation",
+      "tags": [
+        "idempotent send",
+        "6 attempts"
+      ],
+      "lane": "Restate server 1.8.1"
+    },
+    {
+      "id": "paused",
+      "kind": "dead-letter-channel",
+      "label": "Paused invocation",
+      "sub": "resume by hand: PATCH /invocations/{id}/resume",
+      "shadow": "dq"
+    },
+    {
+      "id": "delivery",
+      "kind": "service",
+      "label": "Delivery.deliver",
+      "sub": "Ankusa's headers and status map",
+      "badges": [
+        "retry"
+      ],
+      "lane": "restate-app: the port (182 lines)"
+    },
+    {
+      "id": "worker",
+      "kind": "service",
+      "label": "Worker (Node)",
+      "sub": "same code as ankusa-only",
+      "badges": [
+        "activator"
+      ],
+      "lane": "Worker + effects"
+    },
+    {
+      "id": "ledger",
+      "kind": "datastore",
+      "label": "Ledger",
+      "sub": "counts attempts per key",
+      "lane": "Worker + effects"
+    },
+    {
+      "id": "web-note",
+      "kind": "note",
+      "label": "Verifies after the call is recorded: a forged hook stays as a failed invocation.",
+      "attach": "webhooks"
+    }
+  ],
+  "edges": [
+    {
+      "from": "provider",
+      "to": "in",
+      "kind": "rpc",
+      "message": "POST /restate/call",
+      "label": "200 after the handler",
+      "seq": 1
+    },
+    {
+      "from": "in",
+      "to": "webhooks",
+      "type": "command",
+      "message": "orders",
+      "seq": 2
+    },
+    {
+      "from": "webhooks",
+      "to": "dq",
+      "type": "command",
+      "message": "deliver",
+      "seq": 3
+    },
+    {
+      "from": "dq",
+      "to": "delivery",
+      "type": "command",
+      "message": "deliver",
+      "seq": 4
+    },
+    {
+      "from": "delivery",
+      "to": "worker",
+      "kind": "rpc",
+      "message": "POST /hooks",
+      "label": "signed delivery",
+      "seq": 5
+    },
+    {
+      "from": "worker",
+      "to": "ledger",
+      "kind": "data",
+      "label": "reserve, charge",
+      "seq": 6
+    }
+  ]
+}

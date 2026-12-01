@@ -1,0 +1,22 @@
+{
+  "title": "ankusa-only: Ankusa at the edge, a plain worker behind it",
+  "legend": true,
+  "lanes": ["Provider", "Ankusa 0.7.0 (image + one YAML)", "Your code", "Effects"],
+  "nodes": [
+    {"id": "provider", "kind": "actor", "label": "Provider (fake)", "lane": "Provider"},
+    {"id": "edge", "kind": "service", "label": "Ankusa edge", "sub": "verify before storing", "lane": "Ankusa 0.7.0 (image + one YAML)"},
+    {"id": "store", "kind": "p2p-channel", "label": "Ankusa store", "tags": ["fsync before 201", "dedupe 72 h"], "lane": "Ankusa 0.7.0 (image + one YAML)"},
+    {"id": "dlq", "kind": "dead-letter-channel", "label": "Ankusa DLQ", "sub": "GET /v1/dlq, replay job", "shadow": "store"},
+    {"id": "dispatch", "kind": "service", "label": "Ankusa dispatch", "sub": "6 attempts, 1-4 s (demo)", "badges": ["retry"], "lane": "Ankusa 0.7.0 (image + one YAML)"},
+    {"id": "worker", "kind": "service", "label": "Worker (Node)", "sub": "checks the delivery signature", "badges": ["activator"], "lane": "Your code"},
+    {"id": "ledger", "kind": "datastore", "label": "Ledger", "sub": "counts attempts per key", "lane": "Effects"},
+    {"id": "worker-note", "kind": "note", "label": "No idempotency table: a redelivery re-executes.", "attach": "worker"}
+  ],
+  "edges": [
+    {"from": "provider", "to": "edge", "kind": "rpc", "message": "POST /webhooks/orders", "label": "201 after fsync", "seq": 1},
+    {"from": "edge", "to": "store", "type": "document", "message": "Hook", "seq": 2},
+    {"from": "store", "to": "dispatch", "type": "document", "message": "Hook", "seq": 3},
+    {"from": "dispatch", "to": "worker", "kind": "rpc", "message": "POST /hooks", "label": "signed delivery", "seq": 4},
+    {"from": "worker", "to": "ledger", "kind": "data", "label": "reserve, charge", "seq": 5}
+  ]
+}

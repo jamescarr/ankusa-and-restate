@@ -1,0 +1,122 @@
+{
+  "title": "restate-only: Restate at the edge and as the handler",
+  "legend": true,
+  "lanes": [
+    "Provider",
+    "Restate server 1.8.1",
+    "restate-app (Node)",
+    "Effects"
+  ],
+  "nodes": [
+    {
+      "id": "provider",
+      "kind": "actor",
+      "label": "Provider (fake)",
+      "lane": "Provider"
+    },
+    {
+      "id": "in",
+      "kind": "p2p-channel",
+      "label": "Restate ingress",
+      "tags": [
+        "call journaled first",
+        "idempotency 3 d"
+      ],
+      "lane": "Restate server 1.8.1"
+    },
+    {
+      "id": "in-paused",
+      "kind": "dead-letter-channel",
+      "label": "Paused invocation",
+      "sub": "handler down: resume by hand",
+      "shadow": "in"
+    },
+    {
+      "id": "webhooks",
+      "kind": "service",
+      "label": "Webhooks.orders",
+      "sub": "verify, derive dedupe key",
+      "lane": "restate-app (Node)"
+    },
+    {
+      "id": "oq",
+      "kind": "p2p-channel",
+      "label": "Order invocation",
+      "tags": [
+        "key=order_id",
+        "serial per key",
+        "idempotent send"
+      ],
+      "lane": "Restate server 1.8.1"
+    },
+    {
+      "id": "oq-paused",
+      "kind": "dead-letter-channel",
+      "label": "Paused invocation",
+      "sub": "after 6 attempts: resume by hand",
+      "shadow": "oq"
+    },
+    {
+      "id": "order",
+      "kind": "service",
+      "label": "Order.onPaid",
+      "sub": "ctx.run reserve, ctx.run charge",
+      "badges": [
+        "idempotent",
+        "retry"
+      ],
+      "lane": "restate-app (Node)"
+    },
+    {
+      "id": "ledger",
+      "kind": "datastore",
+      "label": "Ledger",
+      "sub": "counts attempts per key",
+      "lane": "Effects"
+    },
+    {
+      "id": "web-note",
+      "kind": "note",
+      "label": "Verifies after the call is recorded: a forged hook stays as a failed invocation.",
+      "attach": "webhooks"
+    }
+  ],
+  "edges": [
+    {
+      "from": "provider",
+      "to": "in",
+      "kind": "rpc",
+      "message": "POST /restate/call",
+      "label": "200 after the handler",
+      "seq": 1
+    },
+    {
+      "from": "in",
+      "to": "webhooks",
+      "type": "command",
+      "message": "orders",
+      "seq": 2
+    },
+    {
+      "from": "webhooks",
+      "to": "oq",
+      "type": "command",
+      "message": "onPaid",
+      "seq": 3
+    },
+    {
+      "from": "oq",
+      "to": "order",
+      "type": "command",
+      "message": "onPaid",
+      "seq": 4
+    },
+    {
+      "from": "order",
+      "to": "ledger",
+      "kind": "data",
+      "label": "reserve, charge",
+      "seq": 5
+    }
+  ]
+}
