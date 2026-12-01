@@ -1,0 +1,40 @@
+name: aar-together
+
+x-app: &app
+  build: { context: ../.., dockerfile: Dockerfile }
+  image: ankusa-and-restate-app:dev
+  init: true
+  env_file: ../demo.env
+
+services:
+  ankusa:
+    image: ${ANKUSA_IMAGE:-jamescarr/ankusa:0.7.0}
+    env_file: ../demo.env
+    ports: ["127.0.0.1:14000:4000", "127.0.0.1:14002:4002"]
+    volumes:
+      - ./ankusa.yml:/etc/ankusa/ankusa.yml:ro
+      - ankusa-data:/var/lib/ankusa
+  restate:
+    image: ${RESTATE_IMAGE:-docker.restate.dev/restatedev/restate:1.8.1}
+    environment: { RESTATE_NODE_NAME: restate-1 }
+    ports: ["127.0.0.1:19070:9070"] # admin only: the ingress stays on the compose network
+    volumes: [restate-data:/restate-data]
+  restate-app:
+    <<: *app
+    command: ["node", "src/restate/main.ts"]
+    environment: { SERVICES: "inbox,order", LEDGER_URL: "http://ledger:3000" }
+    restart: on-failure
+  register:
+    image: curlimages/curl:8.23.0
+    depends_on: [restate, restate-app]
+    command:
+      - sh
+      - -c
+      - >-
+        until curl -sf http://restate:9070/health; do sleep 1; done;
+        until curl -sf http://restate:9070/deployments --json '{"uri":"http://restate-app:9080","force":false}'; do sleep 1; done
+  ledger:
+    <<: *app
+    command: ["node", "src/ledger/main.ts"]
+    ports: ["127.0.0.1:13000:3000"]
+volumes: { ankusa-data: {}, restate-data: {} }

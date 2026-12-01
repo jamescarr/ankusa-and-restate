@@ -1,0 +1,36 @@
+name: aar-restate-only
+
+x-app: &app
+  build: { context: ../.., dockerfile: Dockerfile }
+  image: ankusa-and-restate-app:dev
+  init: true
+  env_file: ../demo.env
+
+services:
+  restate:
+    image: ${RESTATE_IMAGE:-docker.restate.dev/restatedev/restate:1.8.1}
+    environment: { RESTATE_NODE_NAME: restate-1 }
+    ports: ["127.0.0.1:18080:8080", "127.0.0.1:19070:9070"]
+    volumes: [restate-data:/restate-data]
+  restate-app:
+    <<: *app
+    command: ["node", "src/restate/main.ts"]
+    environment:
+      SERVICES: "webhooks,order"
+      SINK: order
+      LEDGER_URL: "http://ledger:3000"
+    restart: on-failure
+  register:
+    image: curlimages/curl:8.23.0
+    depends_on: [restate, restate-app]
+    command:
+      - sh
+      - -c
+      - >-
+        until curl -sf http://restate:9070/health; do sleep 1; done;
+        until curl -sf http://restate:9070/deployments --json '{"uri":"http://restate-app:9080","force":false}'; do sleep 1; done
+  ledger:
+    <<: *app
+    command: ["node", "src/ledger/main.ts"]
+    ports: ["127.0.0.1:13000:3000"]
+volumes: { restate-data: {} }

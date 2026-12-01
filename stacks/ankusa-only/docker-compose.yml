@@ -1,0 +1,26 @@
+name: aar-ankusa-only
+
+x-app: &app
+  build: { context: ../.., dockerfile: Dockerfile }
+  image: ankusa-and-restate-app:dev
+  init: true
+  env_file: ../demo.env
+
+services:
+  ankusa:
+    image: ${ANKUSA_IMAGE:-jamescarr/ankusa:0.7.0}
+    env_file: ../demo.env
+    ports: ["127.0.0.1:14000:4000", "127.0.0.1:14002:4002"]
+    volumes:
+      - ./ankusa.yml:/etc/ankusa/ankusa.yml:ro
+      - ankusa-data:/var/lib/ankusa
+  worker:
+    <<: *app
+    command: ["node", "src/worker/main.ts"]
+    environment: { LEDGER_URL: "http://ledger:3000" }
+    restart: on-failure
+  ledger:
+    <<: *app
+    command: ["node", "src/ledger/main.ts"]
+    ports: ["127.0.0.1:13000:3000"]
+volumes: { ankusa-data: {} }
