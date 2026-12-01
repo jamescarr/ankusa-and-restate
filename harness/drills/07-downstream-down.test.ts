@@ -22,9 +22,19 @@ const seen = (r: SendResult) => r.status ?? r.error;
 const listening = s.processingService === "worker" ? "worker listening on 8080" : "restate-app listening on 9080";
 const OPTS = { timeout: 420_000 };
 
-/** The first paused invocation of `service` (any service when omitted), within 60 s; `undefined` when none paused. */
-const pausedWithin60s = (service?: string) =>
-  poll(60_000, async () => (await restate.paused()).find((p) => service === undefined || p.target_service_name === service));
+/**
+ * Picks this drill's own paused invocations of `service`: the ones that were not
+ * already paused before it sent its hook, so a stale row from an earlier drill is
+ * never mistaken for (or resumed as) this drill's.
+ */
+async function ownPaused(service: string): Promise<(p: restate.PausedInvocation) => boolean> {
+  const stale = new Set((await restate.paused()).map((p) => p.id));
+  return (p) => p.target_service_name === service && !stale.has(p.id);
+}
+
+/** The first of this drill's paused invocations, within 60 s; `undefined` when none paused. */
+const pausedWithin60s = (mine: (p: restate.PausedInvocation) => boolean) =>
+  poll(60_000, async () => (await restate.paused()).find(mine));
 
 if (stack === "ankusa-only") {
   test("07 worker down: dead letter, then replay", OPTS, async () => {
@@ -57,13 +67,14 @@ if (stack === "ankusa-only") {
 } else if (stack === "restate-port") {
   test("07 worker down: the delivery pauses, then resume", OPTS, async () => {
     const { event, order } = ids("07");
+    const mine = await ownPaused("Delivery");
     await stop(stack, "worker");
     const r = await send(stack, { eventId: event, orderId: order, mode: "call" });
     assert.equal(r.status, 200, `provider saw ${seen(r)}`);
     const row = await until("a paused Delivery invocation", 90_000, async () =>
-      (await restate.paused()).find((p) => p.target_service_name === "Delivery"),
+      (await restate.paused()).find(mine),
     );
-    const rec = await recover(stack, "worker", listening);
+    const rec = await recover(stack, "worker", listening, mine);
     await waitFor(order, "charge", 60_000);
     await record("07-downstream-down", {
       ack_status: r.status,
@@ -78,11 +89,12 @@ if (stack === "ankusa-only") {
   for (const mode of ["send", "call"] as const) {
     test(`07 handler down, provider uses ${mode}`, OPTS, async () => {
       const { event, order } = ids("07");
+      const mine = await ownPaused("Webhooks");
       await stop(stack, "restate-app");
       const r = await send(stack, { eventId: event, orderId: order, mode, timeoutMs: mode === "call" ? 5000 : 15_000 });
       if (mode === "send") assert.equal(r.status, 202, `provider saw ${seen(r)}`);
-      const row = await pausedWithin60s("Webhooks");
-      const rec = await recover(stack, "restate-app", listening);
+      const row = await pausedWithin60s(mine);
+      const rec = await recover(stack, "restate-app", listening, mine);
       await waitFor(order, "charge", 90_000);
       await record("07-downstream-down", {
         [`${mode}_provider_saw`]: seen(r),
@@ -98,14 +110,15 @@ if (stack === "ankusa-only") {
   test("07 handler down behind Ankusa", OPTS, async () => {
     const { event, order } = ids("07");
     const before = (await ankusa.dlq()).total;
+    const mine = await ownPaused("AnkusaInbox");
     await stop(stack, "restate-app");
     const r = await send(stack, { eventId: event, orderId: order });
     assert.equal(r.status, 201, `provider saw ${seen(r)}`);
     await sleep(15_000);
     const dlqDelta = (await ankusa.dlq()).total - before;
     assert.equal(dlqDelta, 0, "Ankusa handed the hook to Restate, so nothing dead-lettered");
-    const row = await pausedWithin60s("AnkusaInbox");
-    const rec = await recover(stack, "restate-app", listening);
+    const row = await pausedWithin60s(mine);
+    const rec = await recover(stack, "restate-app", listening, mine);
     await waitFor(order, "charge", 90_000);
     await record("07-downstream-down", {
       handler_down_ack_status: r.status,

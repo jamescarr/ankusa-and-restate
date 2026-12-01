@@ -1,11 +1,11 @@
 {
   "stack": "restate-only",
   "drill": "07-downstream-down",
-  "ranAt": "2026-12-01T11:10:16.581Z",
+  "ranAt": "2026-12-01T11:17:13.192Z",
   "images": {
-    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:7a0f12efbbe18eb62a2d488b540cb36b2e7e8af3e3770cf46f633f976b9f6049",
-    "docker.restate.dev/restatedev/restate:1.8.1": "docker.restate.dev/restatedev/restate@sha256:284eb2da0a0c83ef5ff769f443e212553134820a3bab33b5175baabe3e0c6c0b",
-    "curlimages/curl:8.23.0": "curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
+    "curlimages/curl:8.23.0": "curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93",
+    "ankusa-and-restate-app:dev": "ankusa-and-restate-app@sha256:306b339f5aa97cdd7488aac59e419f0711179c2b461d0bd6e90ce6330e2c5e9b",
+    "docker.restate.dev/restatedev/restate:1.8.1": "docker.restate.dev/restatedev/restate@sha256:284eb2da0a0c83ef5ff769f443e212553134820a3bab33b5175baabe3e0c6c0b"
   },
   "observations": {
     "send_provider_saw": 202,

@@ -66,32 +66,39 @@ export function statusSummary(statuses: (number | string | null)[]): string {
   return [...counts].map(([s, n]) => `${s}x${n}`).join(",");
 }
 
-/** Resume every paused invocation; how many there were. */
-export async function resumeAll(): Promise<number> {
-  const rows = await restate.paused();
+/** Resume the paused invocations `mine` picks; how many there were. */
+export async function resumeMine(mine: (p: restate.PausedInvocation) => boolean): Promise<number> {
+  const rows = (await restate.paused()).filter(mine);
   for (const row of rows) await restate.resume(row.id);
   return rows.length;
 }
 
+/** How often `line` appears in a service's whole log, across restarts: a count, so no clock is involved. */
+async function logCount(stack: StackName, service: string, line: string): Promise<number> {
+  return (await compose(stack, "logs", "--no-log-prefix", service)).split(line).length - 1;
+}
+
 /**
- * Bring a stopped service back and get its paused invocations running again,
- * the way an eager operator would: resume the moment the container starts, then
- * again once the service is listening. `repausedAfterEagerResume` records
- * whether the first resume was wasted because it ran before the endpoint was up.
+ * Bring a stopped service back and get this drill's paused invocations (`mine`)
+ * running again, the way an eager operator would: resume the moment the
+ * container starts, then again once the service is listening.
+ * `repausedAfterEagerResume` records whether the first resume was wasted because
+ * it ran before the endpoint was up.
  */
 export async function recover(
   stack: StackName,
   service: string,
   listeningLine: string,
+  mine: (p: restate.PausedInvocation) => boolean,
 ): Promise<{ eagerResumed: number; repausedAfterEagerResume: boolean; resumed: number }> {
-  const since = new Date(Date.now() - 5000).toISOString();
+  const listeningBefore = await logCount(stack, service, listeningLine);
   await start(stack, service);
-  const eagerResumed = await resumeAll();
+  const eagerResumed = await resumeMine(mine);
   await sleep(5000);
-  const repausedAfterEagerResume = eagerResumed > 0 && (await restate.paused()).length > 0;
+  const repausedAfterEagerResume = eagerResumed > 0 && (await restate.paused()).filter(mine).length > 0;
   await until(`${service} listening`, 60_000, async () =>
-    (await compose(stack, "logs", "--since", since, service)).includes(listeningLine) ? true : undefined,
+    (await logCount(stack, service, listeningLine)) > listeningBefore ? true : undefined,
   );
-  const resumed = await resumeAll();
+  const resumed = await resumeMine(mine);
   return { eagerResumed, repausedAfterEagerResume, resumed };
 }
